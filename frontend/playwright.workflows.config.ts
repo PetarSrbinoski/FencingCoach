@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: "coach-memory.spec.ts",
+  // These suites start their own backend through the dedicated Playwright configs.
+  testIgnore: ["coach-memory.spec.ts", "voice-logging.spec.ts"],
   workers: 1,
   retries: 0,
   timeout: 60_000,

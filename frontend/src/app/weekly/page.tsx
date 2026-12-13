@@ -2,7 +2,7 @@
 
 import { PageHeading } from "@/components/page-heading";
 
-import { BarChartComponent, Sparkline } from "@/components/charts";
+import { TrendChart } from "@/components/charts";
 import { ErrorNotice, ViewTabs, useView } from "@/components/mobile-ui";
 import { Card, StatRow } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Activity, MetricSeries, NutritionLog, api } from "@/lib/api";
-import { Flame, Heart, Moon, Star, Target } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function WeeklyPage() {
@@ -24,7 +23,7 @@ export default function WeeklyPage() {
     ["recovery", "training", "nutrition"] as const,
     "recovery",
   );
-  const [metric, setMetric] = useState("Training Readiness");
+  const [metric, setMetric] = useView(["Training Readiness", "HRV", "Sleep", "Sleep Score", "Resting HR"] as const, "Training Readiness", undefined, "metric");
   const [errors, setErrors] = useState<string[]>([]);
   const [reload, setReload] = useState(0);
   const [hrv, setHrv] = useState<MetricSeries | null>(null);
@@ -64,44 +63,35 @@ export default function WeeklyPage() {
       .finally(() => setLoading(false));
   }, [reload]);
 
-  const last7Days: { label: string; value: number }[] = (() => {
-    const out: { label: string; value: number }[] = [];
-    const today = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
-      const sum = activities
-        .filter((a) => a.start_time.slice(0, 10) === iso)
-        .reduce((s, a) => s + (a.training_load ?? 0), 0);
-      out.push({ label: iso.slice(5), value: sum });
-    }
-    return out;
-  })();
-
-  const last7Kcal: { label: string; value: number }[] = (() => {
-    const out: { label: string; value: number }[] = [];
-    const today = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
-      const sum = logs
-        .filter((l) => l.day === iso)
-        .reduce((s, l) => s + (l.kcal ?? 0), 0);
-      out.push({ label: iso.slice(5), value: sum });
-    }
-    return out;
-  })();
-
-  const totalLoad7 = last7Days.reduce((s, d) => s + d.value, 0);
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + index - 6);
+    return date.toISOString().slice(0, 10);
+  });
+  const last7Days = days.map((day) => {
+    const sessions = activities.filter((activity) => activity.start_time.slice(0, 10) === day);
+    return {
+      day,
+      value: sessions.length > 0 && sessions.every((activity) => activity.training_load == null)
+        ? null
+        : sessions.reduce((sum, activity) => sum + (activity.training_load ?? 0), 0),
+    };
+  });
+  const last7Kcal = days.map((day) => {
+    const entries = logs.filter((log) => log.day === day && log.kcal != null);
+    return { day, value: entries.length ? entries.reduce((sum, log) => sum + (log.kcal ?? 0), 0) : null };
+  });
+  const totalLoad7 = last7Days.reduce((sum, day) => sum + (day.value ?? 0), 0);
   const sessions7 = activities.filter((a) => {
     const since = new Date();
     since.setDate(since.getDate() - 7);
     return new Date(a.start_time) >= since;
   }).length;
 
-  const avgKcal = (last7Kcal.reduce((s, d) => s + d.value, 0) / 7).toFixed(0);
+  const loggedDays = last7Kcal.filter((day) => day.value !== null);
+  const avgKcal = loggedDays.length
+    ? (loggedDays.reduce((sum, day) => sum + (day.value ?? 0), 0) / loggedDays.length).toFixed(0)
+    : null;
 
   function latestValue(series: MetricSeries | null): string {
     if (!series) return "—";
@@ -121,59 +111,14 @@ export default function WeeklyPage() {
     return Number.isInteger(avg) ? avg.toString() : avg.toFixed(1);
   }
 
-  const sparklines: {
-    title: string;
-    series: MetricSeries | null;
-    icon: React.ReactNode;
-    unit?: string;
-  }[] = [
-    {
-      title: "HRV",
-      series: hrv,
-      icon: <Heart className="h-4 w-4" />,
-      unit: "ms",
-    },
-    {
-      title: "Sleep",
-      series: sleep,
-      icon: <Moon className="h-4 w-4" />,
-      unit: "hrs",
-    },
-    {
-      title: "Sleep Score",
-      series: sleepScore,
-      icon: <Star className="h-4 w-4" />,
-    },
-    {
-      title: "Resting HR",
-      series: rhr,
-      icon: <Heart className="h-4 w-4" />,
-      unit: "bpm",
-    },
-    {
-      title: "Training Readiness",
-      series: readinessSeries,
-      icon: <Target className="h-4 w-4" />,
-    },
-    {
-      title: "Weekly Summary",
-      series: null,
-      icon: <Flame className="h-4 w-4" />,
-    },
-  ];
-
-  const activityBadgeColor = (
-    type: string | null,
-  ): "default" | "secondary" | "outline" => {
-    if (!type) return "outline";
-    const t = type.toLowerCase();
-    if (t.includes("fencing") || t.includes("bout")) return "default";
-    if (t.includes("strength") || t.includes("gym")) return "secondary";
-    return "outline";
-  };
-
-  const selected =
-    sparklines.find((item) => item.title === metric) ?? sparklines[0];
+  const metrics = {
+    "Training Readiness": { series: readinessSeries },
+    HRV: { series: hrv, unit: "ms" },
+    Sleep: { series: sleep, unit: "hrs" },
+    "Sleep Score": { series: sleepScore },
+    "Resting HR": { series: rhr, unit: "bpm" },
+  } satisfies Record<typeof metric, { series: MetricSeries | null; unit?: string }>;
+  const selected: { series: MetricSeries | null; unit?: string } = metrics[metric];
   return (
     <div className="space-y-6">
       <PageHeading title="Trends" eyebrow="Training & recovery" />
@@ -183,52 +128,6 @@ export default function WeeklyPage() {
           retry={() => setReload((value) => value + 1)}
         />
       )}
-      <Card title="Weekly summary" className="weekly-summary">
-        {loading ? (
-          <Skeleton className="h-20 w-full" />
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Sessions · 7 days
-                </p>
-                <p className="text-2xl font-semibold">
-                  {errors.some((error) => error.includes("activities"))
-                    ? "Unavailable"
-                    : sessions7}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Training load · 7 days
-                </p>
-                <p className="text-2xl font-semibold">
-                  {errors.some((error) => error.includes("activities"))
-                    ? "Unavailable"
-                    : totalLoad7.toFixed(0)}
-                </p>
-              </div>
-            </div>
-            <details className="mt-3">
-              <summary className="text-sm">All weekly statistics</summary>
-              <StatRow
-                label="Average logged calories"
-                value={
-                  errors.some((error) => error.includes("nutrition"))
-                    ? "Unavailable"
-                    : `${avgKcal} kcal/day`
-                }
-              />
-              <StatRow label="Latest HRV" value={latestValue(hrv)} />
-              <StatRow
-                label="Average readiness · 28 days"
-                value={avgValue(readinessSeries)}
-              />
-            </details>
-          </>
-        )}
-      </Card>
       <ViewTabs
         label="Trend views"
         value={view}
@@ -241,30 +140,21 @@ export default function WeeklyPage() {
       />
       {view === "recovery" && (
         <Card title="Recovery · 28 days">
-          <label className="block text-sm font-medium mb-4">
-            Metric
+          <label className="mb-5 block max-w-xs text-sm font-semibold">
+            Recovery metric
             <select
               className="mt-2 block min-h-12 w-full rounded-xl border border-border bg-input px-3 text-base"
               value={metric}
-              onChange={(event) => setMetric(event.target.value)}
+              onChange={(event) => setMetric(event.target.value as typeof metric)}
             >
-              {sparklines
-                .filter((item) => item.title !== "Weekly Summary")
-                .map((item) => (
-                  <option key={item.title}>{item.title}</option>
-                ))}
+              {Object.keys(metrics).map((title) => <option key={title}>{title}</option>)}
             </select>
           </label>
           {loading ? (
             <Skeleton className="h-40 w-full" />
           ) : (
             <>
-              <Sparkline
-                points={selected.series?.points ?? []}
-                height={280}
-                color="hsl(var(--accent))"
-                unit={selected.unit}
-              />
+              <TrendChart key={metric} points={selected.series?.points ?? []} title={metric} unit={selected.unit} />
               <div className="mt-3 flex flex-wrap justify-between gap-3 text-sm">
                 <p>
                   Latest:{" "}
@@ -291,7 +181,7 @@ export default function WeeklyPage() {
             ) : errors.some((error) => error.includes("activities")) ? (
               <p className="text-sm">Training load unavailable. Retry above.</p>
             ) : (
-              <BarChartComponent values={last7Days} height={180} unit="load" />
+              <TrendChart title="Training load" points={last7Days} bars />
             )}
           </Card>
           <Card title="Activities · last 28 days">
@@ -399,10 +289,56 @@ export default function WeeklyPage() {
           ) : errors.some((error) => error.includes("nutrition")) ? (
             <p className="text-sm">Recorded intake unavailable. Retry above.</p>
           ) : (
-            <BarChartComponent values={last7Kcal} height={180} unit="kcal" />
+            <TrendChart title="Logged calories" points={last7Kcal} bars unit="kcal" />
           )}
         </Card>
       )}
+      <Card title="Weekly summary" className="weekly-summary">
+        {loading ? (
+          <Skeleton className="h-20 w-full" />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Sessions · 7 days
+                </p>
+                <p className="text-2xl font-semibold">
+                  {errors.some((error) => error.includes("activities"))
+                    ? "Unavailable"
+                    : sessions7}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Training load · 7 days
+                </p>
+                <p className="text-2xl font-semibold">
+                  {errors.some((error) => error.includes("activities"))
+                    ? "Unavailable"
+                    : totalLoad7.toFixed(0)}
+                </p>
+              </div>
+            </div>
+            <details className="mt-3">
+              <summary className="text-sm">All weekly statistics</summary>
+              <StatRow
+                label="Average logged calories"
+                value={
+                  errors.some((error) => error.includes("nutrition"))
+                    ? "Unavailable"
+                    : avgKcal === null ? "No days logged" : `${avgKcal} kcal per logged day`
+                }
+              />
+              <StatRow label="Latest HRV" value={latestValue(hrv)} />
+              <StatRow
+                label="Average readiness · 28 days"
+                value={avgValue(readinessSeries)}
+              />
+            </details>
+          </>
+        )}
+      </Card>
     </div>
   );
 }

@@ -60,13 +60,12 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         )}
       >
         <div
-          data-motion-page
           data-page={pathname.split("/")[1] || "dashboard"}
           className={cn(
-            "motion-page mx-auto min-w-0 max-w-[1600px] px-4 sm:px-6 lg:px-8",
+            "mx-auto min-w-0 max-w-[1440px] px-4 sm:px-6 lg:px-8",
             chat
               ? "pt-[calc(0.75rem+env(safe-area-inset-top))] pb-0"
-              : "pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(var(--dock-space)+1rem)] lg:pt-10",
+              : "pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(var(--dock-space)+1rem)] lg:pt-8",
           )}
         >
           {children}

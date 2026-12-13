@@ -4,7 +4,7 @@ const { data: fixtureData } = require("./mobile-fixtures.cjs");
 
 // Notices must not change the dashboard's two-column placement. The mobile
 // version keeps DOM order: readiness, coach, recovery, then the editorial row.
-for (const width of [320, 390, 768, 1280, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440]) {
   for (const state of ["ready", "error", "sync", "error-and-sync", "empty"] as const) {
     test(`${width}px dashboard: ${state}`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: 1000 });
@@ -60,7 +60,7 @@ for (const width of [320, 390, 768, 1280, 1440]) {
       const r = (await readiness.boundingBox())!;
       const m = (await recovery.boundingBox())!;
       const c = (await coach.boundingBox())!;
-      if (width >= 1280) {
+      if (width >= 1024) {
         expect(Math.abs(r.y - m.y)).toBeLessThanOrEqual(1);
         expect(m.x).toBeGreaterThan(r.x + r.width);
         expect(Math.abs(c.y - (r.y + r.height + 16))).toBeLessThanOrEqual(1);

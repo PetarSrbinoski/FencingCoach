@@ -328,7 +328,7 @@ export default function CompetitionsPage() {
     return <Badge variant={variant}>Priority {p}</Badge>;
   };
 
-  function eventCard(c: Competition) {
+  function eventCard(c: Competition, index: number) {
     const dOut = Math.round(
       (new Date(c.event_date).getTime() - new Date(today).getTime()) / 86400000,
     );
@@ -336,17 +336,21 @@ export default function CompetitionsPage() {
       <article
         key={c.id}
         id={`competition-${c.id}`}
-        className="event-card scroll-mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-4"
+        className="event-card scroll-mt-6 rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4"
+        data-next={view === "upcoming" && index === 0 ? "" : undefined}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-muted-foreground">
+            {view === "upcoming" && index === 0 && (
+              <p className="text-xs font-bold text-accent">Next on the calendar</p>
+            )}
+            <p className="text-sm tabular-nums text-muted-foreground">
               {c.event_date}
               {c.end_date && c.end_date !== c.event_date
                 ? ` – ${c.end_date}`
                 : ""}
             </p>
-            <h2 className="text-xl font-medium tracking-tight break-words">{c.name}</h2>
+            <h2 className="break-words text-xl font-extrabold tracking-tight sm:text-2xl">{c.name}</h2>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -34,6 +34,7 @@ import {
   Send,
   PencilLine,
   Swords,
+  Trophy,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -719,7 +720,15 @@ export default function TrainingPage() {
       rail.scrollLeft -= bounds.left - item.left;
   }, [selectedDay, week, view]);
 
+  function chooseDay(day: string) {
+    setSelectedDay(day);
+    const url = new URL(window.location.href);
+    url.searchParams.set("day", day);
+    window.history.replaceState({}, "", url);
+  }
+
   const loading = week === null;
+  const displayedDay = week?.find((item) => item.day === selectedDay)?.day ?? week?.[0]?.day;
   const weekEndDate = new Date(weekStart);
   weekEndDate.setDate(weekEndDate.getDate() + 6);
 
@@ -739,89 +748,68 @@ export default function TrainingPage() {
       />
       {view === "plan" && (
         <section className="space-y-4">
-          {/* Week navigation */}
-          <div className="flex flex-wrap items-center gap-3 mt-4">
-            <button
-              aria-label="Previous week"
-              onClick={prevWeek}
-              className="h-11 w-11 rounded-xl inline-flex items-center justify-center border border-border text-muted-foreground hover:text-foreground hover:border-foreground transition-colors duration-150"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-            <span className="text-sm font-sans text-muted-foreground tracking-wide">
-              {formatDate(isoDate(weekStart))} —{" "}
-              {formatDate(isoDate(weekEndDate))}
-            </span>
-            <button
-              aria-label="Next week"
-              onClick={nextWeek}
-              className="h-11 w-11 rounded-xl inline-flex items-center justify-center border border-border text-muted-foreground hover:text-foreground hover:border-foreground transition-colors duration-150"
-            >
-              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!today}
-            onClick={() => {
-              setSelectedDay(today);
-              setWeekStart(mondayOf(new Date(`${today}T12:00:00`)));
-            }}
-          >
-            Today
-          </Button>
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold">Week plan</h2>
+              <p className="text-sm text-muted-foreground">{formatDate(isoDate(weekStart))} – {formatDate(isoDate(weekEndDate))}</p>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button size="icon" variant="ghost" aria-label="Previous week" onClick={prevWeek}><ChevronLeft aria-hidden="true" /></Button>
+              <Button size="sm" variant="outline" disabled={!today} onClick={() => {
+                chooseDay(today);
+                setWeekStart(mondayOf(new Date(`${today}T12:00:00`)));
+              }}>Today</Button>
+              <Button size="icon" variant="ghost" aria-label="Next week" onClick={nextWeek}><ChevronRight aria-hidden="true" /></Button>
+            </div>
+          </header>
 
           {err && <ErrorNotice message={err} retry={fetchWeek} />}
 
           {week && (
             <div
               aria-label="Select training day"
-              className="flex gap-1 overflow-x-auto pb-2"
+              role="group"
+              className="grid grid-cols-[repeat(7,minmax(2.75rem,1fr))] gap-1 overflow-x-auto px-1 pb-2 pt-1 sm:gap-2"
             >
-              {week.map((day) => (
+              {week.map((day) => {
+                const types = {
+                  fencing: { label: "Fencing", short: "Fence", Icon: Swords },
+                  gym: { label: "Gym", short: "Gym", Icon: Dumbbell },
+                  rest: { label: "Rest", short: "Rest", Icon: BedDouble },
+                  competition: { label: "Competition", short: "Comp", Icon: Trophy },
+                };
+                const { label, short, Icon } = types[day.activity_type];
+                return (
                 <button
                   key={day.day}
-                  aria-label={`${day.weekday}, ${day.day}`}
-                  onClick={() => {
-                    setSelectedDay(day.day);
-                    const url = new URL(window.location.href);
-                    url.searchParams.set("day", day.day);
-                    window.history.replaceState({}, "", url);
-                  }}
-                  aria-pressed={
-                    (week.some((item) => item.day === selectedDay)
-                      ? selectedDay
-                      : week[0]?.day) === day.day
-                  }
-                  className={`min-h-14 min-w-11 flex-1 rounded-xl border px-1 text-sm ${(week.some((item) => item.day === selectedDay) ? selectedDay : week[0]?.day) === day.day ? "border-accent bg-accent/10 text-accent" : "border-border"}`}
+                  aria-label={`${day.weekday}, ${day.day}, ${label}`}
+                  aria-current={day.day === today ? "date" : undefined}
+                  onClick={() => chooseDay(day.day)}
+                  aria-pressed={displayedDay === day.day}
+                  className={`flex min-h-[5.5rem] flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-xs hover:border-accent sm:min-h-28 sm:items-start sm:px-3 ${displayedDay === day.day ? "border-accent bg-accent/10 text-accent" : "border-border bg-card text-foreground"}`}
                 >
-                  <span className="block">{day.weekday.slice(0, 3)}</span>
-                  <span className="text-xs">{day.day.slice(-2)}</span>
+                  <span className="text-[10px] font-semibold sm:text-xs">{day.weekday.slice(0, 3)}</span>
+                  <span className="text-lg font-extrabold leading-none sm:text-2xl">{Number(day.day.slice(-2))}</span>
+                  <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold sm:text-xs">
+                    <Icon aria-hidden="true" className="hidden h-3.5 w-3.5 sm:block" />
+                    <span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span>
+                  </span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
           {/* ── Weekly Schedule Cards ──────────────────────────────────── */}
           {loading ? (
-            <div className="space-y-4">
-              {[...Array(7)].map((_, i) => (
-                <div key={i} className="border border-border p-6 space-y-3">
-                  <Skeleton className="h-5 w-24" />
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
-              ))}
+            <div className="space-y-4" role="status" aria-label="Loading week plan">
+              <Skeleton className="h-[5.5rem] w-full" />
+              <Skeleton className="h-40 w-full" />
             </div>
           ) : (
             <div className="space-y-4">
               {week
                 .filter(
-                  (session) =>
-                    session.day ===
-                    (week.some((item) => item.day === selectedDay)
-                      ? selectedDay
-                      : week[0]?.day),
+                  (session) => session.day === displayedDay,
                 )
                 .map((session) => {
                   const dayType = session.activity_type;
@@ -862,9 +850,9 @@ export default function TrainingPage() {
                               strokeWidth={1.5}
                             />
                           )}
-                          <span className="font-semibold text-base tracking-wide text-foreground">
-                            {session.weekday}
-                          </span>
+                          <h3 className="text-xl font-bold tracking-tight">
+                            {session.weekday}{isToday ? " · Today" : ""}
+                          </h3>
                         </div>
                         <span className="text-xs text-foreground/75 font-sans tracking-wide">
                           {formatDate(session.day)}

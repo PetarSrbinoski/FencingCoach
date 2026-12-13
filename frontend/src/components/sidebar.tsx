@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Dumbbell,
   Home,
+  Keyboard,
   MessageCircle,
   Moon,
   MoreHorizontal,
@@ -26,24 +27,26 @@ import {
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: Home },
+  { href: "/", label: "Today", icon: Home },
   { href: "/weekly", label: "Trends", icon: CalendarDays },
   { href: "/training", label: "Training", icon: Dumbbell },
   { href: "/nutrition", label: "Nutrition", icon: Utensils },
   { href: "/competitions", label: "Competitions", icon: Trophy },
-  { href: "/chat", label: "Coach Chat", icon: MessageCircle },
+  { href: "/chat", label: "Coach", icon: MessageCircle },
   { href: "/garmin", label: "Garmin", icon: Watch },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
 const DOCK_ITEMS = [
-  { ...NAV_ITEMS[0], label: "Today" },
+  NAV_ITEMS[0],
   NAV_ITEMS[2],
   NAV_ITEMS[3],
-  { ...NAV_ITEMS[5], label: "Coach" },
+  NAV_ITEMS[5],
 ];
 const MORE_ITEMS = NAV_ITEMS.filter(
   (item) => !DOCK_ITEMS.some((dockItem) => dockItem.href === item.href),
@@ -58,6 +61,9 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutsOpener = useRef<HTMLElement | null>(null);
+  const mainNav = useRef<HTMLElement>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const { enabled: motionEnabled, reduced: reducedMotion, toggle: toggleMotion } = useAppMotion();
   const motionLabel = reducedMotion ? "Animations reduced by system" : motionEnabled ? "Pause animations" : "Resume animations";
@@ -72,6 +78,35 @@ export function Sidebar({
 
   useEffect(() => setMobileOpen(false), [pathname]);
 
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing ||
+          !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+      if (event.target instanceof HTMLElement && (
+        event.target.isContentEditable || event.target.closest('input, textarea, select, [role="textbox"], [role="combobox"]')
+      )) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      if (event.code === "KeyK") {
+        event.preventDefault();
+        openShortcuts(document.activeElement);
+        return;
+      }
+      const index = /^Digit([1-8])$/.exec(event.code)?.[1];
+      if (!index) return;
+      const item = NAV_ITEMS[Number(index) - 1];
+      event.preventDefault();
+      // Use the same link as the sidebar so the unsaved-changes guard sees the click.
+      mainNav.current?.querySelector<HTMLAnchorElement>(`a[href="${item.href}"]`)?.click();
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  function openShortcuts(opener: Element | null) {
+    shortcutsOpener.current = opener instanceof HTMLElement ? opener : null;
+    setShortcutsOpen(true);
+  }
+
   function toggleTheme() {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }
@@ -82,7 +117,7 @@ export function Sidebar({
         <nav
           aria-label="Mobile navigation"
           data-mobile-dock="true"
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border border-border bg-card p-2 shadow-sm lg:hidden"
+          className="workspace-nav fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-md grid-cols-5 gap-1 rounded-xl border border-border bg-card p-1 shadow-md lg:hidden"
         >
           {DOCK_ITEMS.map((item) => {
             const active = pathname === item.href || (item.href === "/chat" && pathname.startsWith("/chat/"));
@@ -92,9 +127,9 @@ export function Sidebar({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   active
-                    ? "bg-muted text-accent"
+                    ? "bg-accent/10 text-accent"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -111,9 +146,9 @@ export function Sidebar({
             <button
               aria-label="More navigation and settings"
               className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 mobileOpen || MORE_ITEMS.some((item) => pathname === item.href)
-                  ? "bg-muted text-accent"
+                  ? "bg-accent/10 text-accent"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
@@ -127,12 +162,12 @@ export function Sidebar({
           </Dialog.Trigger>
         </nav>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 lg:hidden" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none lg:hidden">
+          <Dialog.Overlay data-sheet-overlay className="fixed inset-0 z-50 bg-black/50 lg:hidden" />
+          <Dialog.Content data-sheet className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none lg:hidden">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <Dialog.Title className="text-lg font-semibold">
-                  More from Coach
+                  Workspace
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-muted-foreground">
                   Plan your week and manage your settings.
@@ -147,7 +182,7 @@ export function Sidebar({
             </div>
             <nav
               aria-label="More navigation"
-              className="grid grid-cols-2 gap-2"
+              className="workspace-nav grid grid-cols-2 gap-2"
             >
               {MORE_ITEMS.map((item) => {
                 const active = pathname === item.href;
@@ -195,6 +230,14 @@ export function Sidebar({
                 {motionEnabled ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5" />}
                 {motionLabel}
               </button>
+              <button
+                type="button"
+                onClick={(event) => openShortcuts(event.currentTarget)}
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Keyboard aria-hidden="true" className="h-5 w-5" />
+                Keyboard shortcuts
+              </button>
               <div className="px-3 [&_button]:min-h-11">
                 <LlmProviderToggle />
               </div>
@@ -213,20 +256,19 @@ export function Sidebar({
         {/* Logo */}
         <div
           className={cn(
-            "flex items-center h-24 shrink-0 gap-3",
+            "flex items-center h-20 shrink-0 gap-3",
             collapsed ? "justify-center px-2" : "px-5",
           )}
         >
-          {/* Accent mark */}
-          <Swords aria-hidden="true" className="h-6 w-6 shrink-0 text-foreground" strokeWidth={1.25} />
+          <span aria-hidden="true" className="workspace-mark"><Swords className="size-[18px]" /></span>
           {!collapsed && (
-            <span className="font-medium tracking-tight text-2xl">Coach</span>
+            <span className="text-lg font-bold tracking-tight" translate="no">FencingCoach</span>
           )}
         </div>
 
         {/* Nav */}
-        <nav aria-label="Main navigation" className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
+        <nav ref={mainNav} aria-label="Main navigation" className="workspace-nav flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
+          {NAV_ITEMS.map((item, index) => {
             const active = pathname === item.href || (item.href === "/chat" && pathname.startsWith("/chat/"));
 
             return (
@@ -234,12 +276,13 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
+                aria-keyshortcuts={`Alt+Shift+${index + 1}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "group relative flex h-10 items-center rounded-xl text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
                   collapsed ? "justify-center px-2" : "gap-3 px-3",
                   active
-                    ? "bg-muted text-foreground"
+                    ? "bg-accent/10 text-accent"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                 )}
               >
@@ -247,7 +290,7 @@ export function Sidebar({
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-accent" />
                 )}
                 <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                {!collapsed && item.label}
+                <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
               </Link>
             );
           })}
@@ -282,6 +325,16 @@ export function Sidebar({
             >
               {motionEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Keyboard shortcuts"
+              aria-keyshortcuts="Alt+Shift+K"
+              title="Keyboard shortcuts (Alt+Shift+K)"
+              onClick={(event) => openShortcuts(event.currentTarget)}
+            >
+              <Keyboard aria-hidden="true" />
+            </Button>
             <button
               className="h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               onClick={() => onCollapsedChange(!collapsed)}
@@ -296,6 +349,25 @@ export function Sidebar({
           </div>
         </div>
       </aside>
+      <Dialog.Root open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogContent onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          shortcutsOpener.current?.focus();
+        }}>
+          <DialogHeader>
+            <DialogTitle>Keyboard shortcuts</DialogTitle>
+            <DialogDescription>Shortcuts are paused while you edit a field or have a menu or dialog open.</DialogDescription>
+          </DialogHeader>
+          <dl className="divide-y divide-border text-sm">
+            {[...NAV_ITEMS.map(({ label }, index) => [label, index + 1]), ["Keyboard shortcuts", "K"]].map(([label, key]) => (
+              <div key={label} className="flex items-center justify-between gap-2 py-2">
+                <dt>{label}</dt>
+                <dd><kbd className="rounded border border-border bg-muted px-2 py-1">Alt + Shift + {key}</kbd></dd>
+              </div>
+            ))}
+          </dl>
+        </DialogContent>
+      </Dialog.Root>
     </>
   );
 }

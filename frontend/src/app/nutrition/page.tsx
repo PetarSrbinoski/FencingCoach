@@ -887,9 +887,20 @@ export default function NutritionPage() {
       />
       {view === "diary" && (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {selectedDay === today ? "Today’s diary" : `Diary · ${selectedDay}`}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold tracking-tight">
+              {selectedDay === today ? "Today’s diary" : "Daily diary"}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {today && selectedDay !== today && (
+                <Button variant="outline" size="sm" onClick={() => setSelectedDay(today)}>Back to today</Button>
+              )}
+              <Input aria-label="Diary date" type="date" className="w-auto max-w-full"
+                value={selectedDay} onChange={(event) => {
+                  if (event.target.value) setSelectedDay(event.target.value);
+                }} />
+            </div>
+          </div>
           {dayError && (
             <div role="alert" className="mt-3 text-sm text-destructive">
               Could not load {selectedDay}: {dayError}{" "}
@@ -920,7 +931,7 @@ export default function NutritionPage() {
               </div>
             </Card>
           ) : targets && totals ? (
-            <Card className="nutrition-intake">
+            <Card title="Daily intake" className="nutrition-intake">
               <NutritionRings actual={totals} target={targets} />
               <details className="mt-2 text-sm">
                 <summary className="text-muted-foreground">
@@ -1032,8 +1043,8 @@ export default function NutritionPage() {
             </Card>
           ) : null}
 
-          <div className="space-y-5">
-            <section aria-label="Log a meal" className="min-w-0 space-y-4">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
+            <section aria-label="Log a meal" className="min-w-0 space-y-4 xl:row-span-2">
               <Card className="border-accent/30">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">

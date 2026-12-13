@@ -69,10 +69,10 @@ export function ViewTabs<T extends string>({
           aria-current={value === item.value ? "page" : undefined}
           onClick={() => onChange(item.value)}
           className={cn(
-            "min-h-12 min-w-0 flex-1 border-b-2 px-3 py-3 text-sm font-medium transition-colors",
+            "min-h-12 min-w-0 flex-1 rounded-t-lg border-b-2 px-3 py-3 text-sm font-semibold transition-colors duration-150",
             value === item.value
-              ? "border-accent text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground",
+              ? "border-accent bg-accent/5 text-accent"
+              : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
           {item.label}
@@ -213,8 +213,6 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
     };
   }, [dirty]);
   return (
-    <>
-    <span hidden data-navigation-guard={dirty ? "dirty" : undefined} />
     <Dialog
       open={destination !== null}
       onOpenChange={(open) => {
@@ -242,6 +240,5 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
         </Button>
       </DialogContent>
     </Dialog>
-    </>
   );
 }

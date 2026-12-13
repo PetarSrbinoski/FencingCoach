@@ -305,6 +305,7 @@ function data(path, url) {
     };
   if (path === "/competition-nutrition/plans") return [plan];
   if (path.includes("/meals")) return [];
+  if (path === "/training/today") return data("/training/week", url)[0];
   if (path === "/training/week")
     return Array.from({ length: 7 }, (_, i) => ({
       day: `2026-${i < 3 ? "09" : "10"}-${String(i < 3 ? 28 + i : i - 2).padStart(2, "0")}`,

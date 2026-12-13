@@ -143,33 +143,14 @@ export default function GarminPage() {
     <div className="space-y-6">
       <PageHeading title="Garmin" eyebrow="Wearable data" />
       {err && <ErrorNotice message={err} retry={refresh} />}
-      <section className="grid gap-4 md:grid-cols-[3fr_2fr]" aria-label="Garmin sync actions">
-        <div className="sync-panel flex flex-col items-start border p-6">
-          <p className="text-xs text-muted-foreground">Last 2 days</p>
-          <h2 className="mt-2 text-xl font-medium tracking-tight">Bring your readings up to date</h2>
-          <p className="mt-3 mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">Pull the latest metrics, sleep, and activity data from Garmin Connect</p>
-          <Button className="mt-auto" onClick={syncRecent} disabled={busy || historyBusy} aria-busy={busy} aria-label="Sync recent data">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {busy ? "Syncing…" : "Sync recent data"}
-          </Button>
-        </div>
-        <div className="sync-panel sync-panel-history flex flex-col items-start border p-6">
-          <p className="text-xs text-muted-foreground">Full history · 1 year</p>
-          <h2 className="mt-2 text-xl font-medium tracking-tight">Fill in your history</h2>
-          <p className="mt-3 mb-6 text-sm leading-relaxed text-muted-foreground">Backfill your Garmin history for longer-term trends. This may take several minutes.</p>
-          <Button variant="outline" className="mt-auto" onClick={syncFullHistory} disabled={busy || historyBusy} aria-busy={historyBusy} aria-label="Sync all history">
-            {historyBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {historyBusy ? "Importing…" : "Sync all history"}
-          </Button>
-        </div>
-      </section>
       <section
-        aria-label="Sync status"
+        aria-labelledby="garmin-status"
         className="space-y-3 rounded-2xl border border-border bg-card p-6"
       >
+        <h2 id="garmin-status" className="text-xs font-bold text-accent">Sync status</h2>
         {status ? (
           <>
-            <p className="text-lg font-medium">
+            <p className="text-lg font-extrabold">
               {status.last_fetch
                 ? `Data last fetched ${new Date(status.last_fetch).toLocaleString()}`
                 : "No data synced yet"}
@@ -209,6 +190,26 @@ export default function GarminPage() {
               : "Checking Garmin for new readings…"}
           </p>
         )}
+      </section>
+      <section className="grid gap-4 md:grid-cols-[3fr_2fr]" aria-label="Garmin sync actions">
+        <div className="sync-panel flex flex-col items-start border p-6">
+          <p className="text-xs text-muted-foreground">Last 2 days</p>
+          <h2 className="mt-2 text-xl font-medium tracking-tight">Bring your readings up to date</h2>
+          <p className="mt-3 mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">Pull the latest metrics, sleep, and activity data from Garmin Connect</p>
+          <Button className="mt-auto" onClick={syncRecent} disabled={busy || historyBusy} aria-busy={busy} aria-label="Sync recent data">
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy ? "Syncing…" : "Sync recent data"}
+          </Button>
+        </div>
+        <div className="sync-panel sync-panel-history flex flex-col items-start border p-6">
+          <p className="text-xs text-muted-foreground">Full history · 1 year</p>
+          <h2 className="mt-2 text-xl font-medium tracking-tight">Fill in your history</h2>
+          <p className="mt-3 mb-6 text-sm leading-relaxed text-muted-foreground">Backfill your Garmin history for longer-term trends. This may take several minutes.</p>
+          <Button variant="outline" className="mt-auto" onClick={syncFullHistory} disabled={busy || historyBusy} aria-busy={historyBusy} aria-label="Sync all history">
+            {historyBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {historyBusy ? "Importing…" : "Sync all history"}
+          </Button>
+        </div>
       </section>
       <section>
         <DataCoveragePanel revision={coverageRevision} />

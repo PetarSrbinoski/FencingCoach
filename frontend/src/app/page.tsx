@@ -18,13 +18,15 @@ import {
   MetricSeries,
   Phase,
   Readiness,
+  TrainingSession,
 } from "@/lib/api";
 import {
   announceGarminSync,
   useGarminSyncObserver,
 } from "@/lib/garmin-refresh";
 import { useWorkflowRefresh } from "@/lib/workflow-refresh";
-import { RefreshCw, Send } from "lucide-react";
+import { ChevronRight, RefreshCw, Send } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -34,6 +36,7 @@ export default function Home() {
 
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
   const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [session, setSession] = useState<TrainingSession | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [hrv, setHrv] = useState<MetricSeries | null>(null);
@@ -74,6 +77,11 @@ export default function Home() {
       .catch((e) => {
         if (current()) setErr(String(e));
       });
+    api.training.today().then((value) => {
+      if (current()) setSession(value);
+    }).catch(() => {
+      if (current()) setSession(null);
+    });
     api.brief
       .today()
       .then((value) => {
@@ -216,18 +224,19 @@ export default function Home() {
     <div className="dashboard-home">
       <PageHeading
         title="Today"
-        eyebrow={new Date().toLocaleDateString(undefined, {
+        eyebrow={readiness ? new Date(readiness.day).toLocaleDateString(undefined, {
           weekday: "long",
           day: "numeric",
           month: "long",
-        })}
+          timeZone: "UTC",
+        }) : "Training & recovery"}
         action={
           <Button
             variant="outline"
             onClick={syncSinceLastSync}
             disabled={syncing}
           >
-            <RefreshCw className={syncing ? "animate-spin" : ""} />
+            <RefreshCw aria-hidden="true" className={syncing ? "animate-spin" : ""} />
             {syncing ? "Syncing…" : "Sync"}
           </Button>
         }
@@ -267,6 +276,18 @@ export default function Home() {
             )}
           </div>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted-foreground">On the plan</p>
+            <p className="font-bold capitalize">
+              {session?.session?.name.replaceAll("_", " ") ??
+                (session?.activity_type === "rest" ? "Recovery day" : session?.activity_type ?? "Today’s training")}
+            </p>
+          </div>
+          <Button asChild size="sm">
+            <Link href={session?.day ? `/training?day=${session.day}` : "/training"}>Open plan <ChevronRight aria-hidden="true" /></Link>
+          </Button>
+        </div>
         {readiness && (
           <details className="text-sm">
             <summary>Readiness details</summary>
@@ -288,16 +309,6 @@ export default function Home() {
           </details>
         )}
         <StaleDataBanner revision={coverageRevision} />
-        <div className="grid grid-cols-[1.5fr_1fr] gap-2 sm:grid-cols-2">
-          <Button asChild>
-            <a href="/training">
-              Today&apos;s training <span aria-hidden="true">↗</span>
-            </a>
-          </Button>
-          <Button asChild variant="outline">
-            <a href="/nutrition">Log food</a>
-          </Button>
-        </div>
       </section>
       <section className="dashboard-section coach-question" aria-labelledby="ask-coach-title">
         <h2
@@ -338,40 +349,34 @@ export default function Home() {
             Recovery metrics
           </h2>
           <Button variant="link" size="sm" asChild>
-            <a href="/weekly">View trends</a>
+            <Link href="/weekly">View trends</Link>
           </Button>
         </div>
         <div className="recovery-grid">
-          <StatCard title="HRV" series={hrv} unit="ms" error={loadErrors.hrv} variant={0} />
+          <StatCard title="HRV" series={hrv} unit="ms" error={loadErrors.hrv} />
           <StatCard
             title="Resting HR"
             series={rhr}
             unit="bpm"
             error={loadErrors.rhr}
-            variant={1}
           />
           <StatCard
             title="Sleep score"
             series={sleepScore}
             unit=""
             error={loadErrors.sleep}
-            variant={2}
           />
           <StatCard
             title="Readiness"
             series={readinessSeries}
             unit=""
             error={loadErrors.readiness}
-            variant={3}
           />
-          <StatCard
-            title="Calories"
-            series={calories}
-            unit="kcal"
-            error={loadErrors.calories}
-            variant={4}
-          />
+          <StatCard title="Calories" series={calories} unit="kcal" error={loadErrors.calories} />
         </div>
+        <Button asChild variant="link" size="sm" className="mt-1">
+          <Link href="/nutrition">Log food</Link>
+        </Button>
         {Object.keys(loadErrors).length > 0 && (
           <Button
             variant="outline"
@@ -499,13 +504,11 @@ function StatCard({
   series,
   unit,
   error,
-  variant,
 }: {
   title: string;
   series: MetricSeries | null;
   unit: string;
   error?: string;
-  variant: number;
 }) {
   const readings = series?.points.filter((point) => point.value !== null) ?? [];
   const last = readings.at(-1);
@@ -513,7 +516,11 @@ function StatCard({
   const delta = last?.value != null && previous?.value != null ? last.value - previous.value : null;
   return (
     <div className="metric-tile">
-      <h3>{title}</h3>
+      <h3>
+        <Link className="hover:text-accent hover:underline" href={title === "Calories"
+          ? "/weekly?view=nutrition"
+          : `/weekly?view=recovery&metric=${encodeURIComponent(title === "Readiness" ? "Training Readiness" : title === "Sleep score" ? "Sleep Score" : title)}`}>{title}</Link>
+      </h3>
       {error ? (
         <p className="text-sm">Unavailable</p>
       ) : !series ? (
@@ -526,7 +533,7 @@ function StatCard({
               : "—"}{" "}
             <span className="text-xs font-normal">{unit}</span>
           </p>
-          {last?.value != null && <Sparkline points={series.points} compact label={`${title} recent readings`} unit={unit} height={variant === 0 ? 192 : 56} />}
+          {last?.value != null && <Sparkline points={series.points} label={`${title} recent readings`} unit={unit} />}
           <div className="metric-meta">
             <p>{delta !== null ? `${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs prior reading` : "No comparison yet"}</p>
             <p>{last?.day ?? "No readings"}</p>

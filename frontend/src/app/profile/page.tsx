@@ -139,15 +139,20 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 lg:space-y-8">
       {/* Header */}
-      <PageHeading title="Profile" eyebrow="Athlete identity" />
+      <div>
+        <PageHeading title="Profile" eyebrow="Athlete settings" />
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+          Set your training schedule, goals, and food preferences for your coach.
+        </p>
+      </div>
 
       <UnsavedChangesGuard dirty={dirty} />
       {err && (
         <ErrorNotice message={err} retry={!profile ? loadProfile : undefined} />
       )}
       {dirty && (
-        <div className="fixed inset-x-4 bottom-[calc(var(--dock-space)+var(--keyboard-inset,0px))] lg:left-auto lg:right-8 lg:max-w-lg z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 shadow-sm">
-          <span className="text-sm text-muted-foreground">Unsaved changes</span>
+        <div className="fixed inset-x-4 bottom-[calc(var(--dock-space)+var(--keyboard-inset,0px))] lg:left-auto lg:right-8 lg:max-w-lg z-40 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-card p-3 shadow-md">
+          <span role="status" className="text-sm font-semibold">Unsaved changes</span>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"

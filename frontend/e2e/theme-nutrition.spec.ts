@@ -91,7 +91,7 @@ for (const theme of ["light", "dark"]) {
       expect(await page.locator("img.fencer-study").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       expect(await contrast(page, ".metric-value", "color", ".metric-tile")).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, ".metric-meta", "color", ".metric-tile")).toBeGreaterThanOrEqual(4.5);
-      expect(await contrast(page, ".metric-tile .recharts-area-curve", "stroke", ".metric-tile")).toBeGreaterThanOrEqual(3);
+      expect(await contrast(page, ".metric-tile .recharts-line-curve", "stroke", ".metric-tile")).toBeGreaterThanOrEqual(3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   }
@@ -128,6 +128,6 @@ test("a single zero metric reading remains visible, null dates remain missing", 
   await page.goto("/");
   await expect(page.locator(".metric-trend")).toHaveCount(5);
   await expect(page.locator(".metric-value").first()).toContainText("0.0");
-  await expect(page.locator(".metric-trend .recharts-area-dots").first()).toBeVisible();
-  await expect(page.locator(".metric-trend .sr-only").first()).toContainText("2026-09-26: no reading; 2026-09-27: 0 ms; 2026-09-28: no reading");
+  await expect(page.locator(".metric-trend .recharts-line-dots").first()).toBeVisible();
+  await expect(page.locator(".metric-trend .sr-only").first()).toContainText("2026-09-26: No reading; 2026-09-27: 0 ms; 2026-09-28: No reading");
 });

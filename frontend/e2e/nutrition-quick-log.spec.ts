@@ -30,7 +30,7 @@ async function fixture(
     const path = url.pathname;
     const method = route.request().method();
     const headers = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin,
       "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     };
@@ -190,7 +190,11 @@ test("one tap repeats to the selected day and meal; Undo removes only the copy",
   const entries = (await page
     .getByRole("region", { name: "Foods eaten on selected day", exact: true })
     .boundingBox())!;
-  expect(recent.y).toBeGreaterThan(input.y + input.height);
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    expect(recent.x).toBeGreaterThan(input.x + input.width);
+  } else {
+    expect(recent.y).toBeGreaterThan(input.y + input.height);
+  }
   expect(entries.y).toBeGreaterThanOrEqual(recent.y + recent.height);
   await page.screenshot({
     path: `.scratch/nutrition-${info.project.name}.png`,

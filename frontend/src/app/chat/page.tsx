@@ -552,7 +552,7 @@ export default function ChatPage() {
       </header>
 
       <div className="grid flex-1 min-h-0 gap-5 xl:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="hidden overflow-hidden rounded-2xl border border-border bg-card min-h-[220px] xl:flex xl:flex-col xl:h-full xl:min-h-0">
+        <aside aria-label="Saved conversations" className="hidden overflow-hidden rounded-xl border border-border bg-muted/30 min-h-[220px] xl:flex xl:flex-col xl:h-full xl:min-h-0">
           <div className="border-b border-border px-4 py-4">
             <p className="text-sm font-medium text-foreground">
               Chat history
@@ -567,7 +567,7 @@ export default function ChatPage() {
           </div>
         </aside>
 
-        <div className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card">
           <div
             ref={scrollRef}
             onScroll={(event) => {
@@ -576,17 +576,17 @@ export default function ChatPage() {
                 el.scrollHeight - el.scrollTop - el.clientHeight < 80;
               if (nearBottom.current) setNewReply(false);
             }}
-            className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6 overscroll-contain"
+            className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6 [&>*]:mx-auto [&>*]:max-w-3xl"
           >
             {messages.length === 0 && (
-              <div className="flex flex-col items-center justify-center h-full text-center">
-                <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
+              <div className="mx-auto mt-[clamp(0px,8vh,64px)] flex max-w-md flex-col items-center rounded-2xl border border-accent/15 bg-accent/5 p-5 text-center sm:p-8">
+                <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-accent/10">
                   <MessageCircle
-                    className="h-5 w-5 text-muted-foreground"
+                    className="h-5 w-5 text-accent"
                     strokeWidth={1.5}
                   />
                 </div>
-                <p className="text-lg font-medium text-foreground">
+                <p className="text-xl font-extrabold tracking-tight text-foreground">
                   Talk through your next session
                 </p>
                 <p className="text-sm text-muted-foreground mt-2 max-w-xs leading-relaxed">
@@ -624,8 +624,8 @@ export default function ChatPage() {
                       className={cn(
                         "hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
                         isUser
-                          ? "bg-foreground text-background"
-                          : "bg-muted text-muted-foreground",
+                          ? "bg-secondary text-secondary-foreground"
+                          : "bg-accent/10 text-accent",
                       )}
                     >
                       {isUser ? (
@@ -638,7 +638,7 @@ export default function ChatPage() {
                       className={cn(
                         "chat-message min-w-0 max-w-full sm:max-w-[88%] rounded-2xl px-4 py-3 text-base leading-relaxed border [overflow-wrap:anywhere]",
                         isUser
-                          ? "whitespace-pre-wrap bg-foreground text-background border-foreground"
+                          ? "whitespace-pre-wrap border-accent/15 bg-accent/10 text-foreground"
                           : "bg-transparent border-transparent text-foreground",
                       )}
                     >
@@ -886,11 +886,7 @@ export default function ChatPage() {
                   <Sword className="h-4 w-4" />
                 </div>
                 <div className="border border-border px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-pulse" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-pulse [animation-delay:150ms]" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-pulse [animation-delay:300ms]" />
-                  </div>
+                  <p className="text-sm text-muted-foreground">Preparing your reply…</p>
                 </div>
               </div>
             )}
@@ -920,7 +916,7 @@ export default function ChatPage() {
               Jump to latest reply
             </Button>
           )}
-          <div className="shrink-0 border-t border-border p-3 bg-card">
+          <div className="shrink-0 border-t border-border bg-muted/30 p-3">
             <p role="status" aria-live="polite" className="sr-only">
               {busy
                 ? "Coach is working"
@@ -961,7 +957,7 @@ export default function ChatPage() {
                 nearBottom.current = true;
                 void send();
               }}
-              className="flex items-end gap-2"
+              className="mx-auto flex max-w-3xl items-end gap-2"
             >
               <Textarea
                 value={input}

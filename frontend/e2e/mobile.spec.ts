@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 const { data } = require("./mobile-fixtures.cjs");
+const testOrigin = () => new URL(test.info().project.use.baseURL ?? "http://localhost:3000").origin;
 
 async function fixture(page: Page) {
   await page.route("http://localhost:8000/**", (route) => {
@@ -8,7 +9,7 @@ async function fixture(page: Page) {
       status: route.request().method() === "OPTIONS" ? 204 : 200,
       contentType: "application/json",
       headers: {
-        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Origin": testOrigin(),
         "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
       },
@@ -82,7 +83,7 @@ test("nutrition views survive Back and food portions use the chosen date", async
       submitted = route.request().postDataJSON();
       await route.fulfill({
         contentType: "application/json",
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers: { "Access-Control-Allow-Origin": testOrigin() },
         body: JSON.stringify({
           id: 9,
           day: submitted.day,
@@ -96,6 +97,13 @@ test("nutrition views survive Back and food portions use the chosen date", async
     },
   );
   await page.goto("/nutrition");
+  const diaryDate = page.getByLabel("Diary date", { exact: true });
+  await expect(diaryDate).toHaveValue(/\d{4}-\d{2}-\d{2}/);
+  await diaryDate.fill("2026-09-27");
+  await expect(page).toHaveURL(/day=2026-09-27/);
+  await expect(page.getByRole("heading", { name: "Daily diary" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await expect(page.getByRole("heading", { name: "Today’s diary" })).toBeVisible();
   await page.getByRole("button", { name: "Plans", exact: true }).click();
   await page.getByRole("button", { name: "Shopping", exact: true }).click();
   await page.getByRole("button", { name: "Foods", exact: true }).click();
@@ -132,7 +140,7 @@ test("failed deletion remains reviewable and retryable in the confirmation", asy
       : route.fulfill({
           status: 500,
           contentType: "application/json",
-          headers: { "Access-Control-Allow-Origin": "*" },
+          headers: { "Access-Control-Allow-Origin": testOrigin() },
           body: JSON.stringify({ detail: "Try again later" }),
         }),
   );

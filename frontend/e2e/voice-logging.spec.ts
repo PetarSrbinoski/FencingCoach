@@ -68,10 +68,11 @@ test("corrected speech is reviewed before separate save and log actions", async 
   await expect(page.getByText("Preview: 45 kcal", { exact: false })).toBeVisible();
   await page.getByLabel("Voice meal").selectOption("lunch");
   await page.getByRole("button", { name: "Log consumption" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Logged lunch from voice draft" })).toBeVisible();
   const logs = await (await request.get(`${api}/nutrition/log?days=90`)).json();
   expect(logs).toHaveLength(1);
   expect(logs[0].kcal).toBe(45);
   await page.getByRole("button", { name: "Undo in Agent logs" }).click();
-  expect(await (await request.get(`${api}/nutrition/log?days=90`)).json()).toEqual([]);
+  await expect.poll(async () => (await request.get(`${api}/nutrition/log?days=90`)).json()).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
