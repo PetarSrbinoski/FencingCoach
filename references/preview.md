@@ -15,7 +15,7 @@ Screenshots use test data. Desktop: 1440 × 900. Mobile: 390 × 844. See the [re
 | Profile | [Light](preview/1440-light-profile.png) | [Light](preview/390-light-profile.png) | Save and draft status are easier to spot. |
 | Keyboard shortcuts | [Light](preview/1440-light-shortcuts.png) | [Light](preview/390-light-shortcuts.png) | The help dialog lists all navigation shortcuts. |
 
-The visual direction is a fencing bout sheet drawn in ink: deep crimson on light surfaces, a lighter crimson for contrast in dark mode, slanted display titles, and bold outline icons. The crossed-blades stamp is the signature; the readiness gauge and Trends chart carry the visual emphasis. The polish pass follows [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop) (CC BY 4.0), keeping navigation quiet and dropping the next-event color wash.
+The visual direction is a fencing bout sheet drawn in ink: `#e30000` on primary controls and charts, with contrast-adjusted red for smaller text, slanted display titles, and bold outline icons. The crossed-blades stamp is the signature; the readiness gauge and Trends chart carry the visual emphasis. The polish pass follows [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop) (CC BY 4.0), keeping navigation quiet and dropping the next-event color wash.
 
 Desktop keeps a sidebar; mobile has a labeled dock and a More sheet. The continuous background animation and sweeping route transitions are gone. The remaining short transitions honor system reduced motion and the in-app pause control.
 

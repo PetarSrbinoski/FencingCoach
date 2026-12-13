@@ -11,7 +11,7 @@
     --card-foreground: var(--foreground);
     --popover: var(--card);
     --popover-foreground: var(--foreground);
-    --primary: 344 77% 36%;
+    --primary: 0 100% 44.5098039216%; /* #e30000 */
     --primary-foreground: 0 0% 100%;
     --secondary: 225 24% 93%;
     --secondary-foreground: var(--foreground);
@@ -19,14 +19,14 @@
     --muted-foreground: 222 12% 40%;
     --success: 145 40% 30%;
     --warning: 32 76% 33%;
-    --accent: var(--primary);
+    --accent: 0 100% 40%;
     --accent-foreground: var(--primary-foreground);
     --destructive: 0 63% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 226 14% 87%;
     --input: var(--card);
     --ring: var(--accent);
-    --chart: var(--accent);
+    --chart: var(--primary);
     --macro-carbs: 12 94% 48%;
     --macro-protein: 210 100% 47%;
     --macro-fat: 155 100% 32%;
@@ -38,8 +38,7 @@
     --background: 225 18% 10%;
     --foreground: 36 18% 93%;
     --card: 224 16% 14%;
-    --primary: 344 85% 72%;
-    --primary-foreground: 344 55% 12%;
+    --accent: 0 100% 75%;
     --secondary: 224 20% 20%;
     --muted: 225 12% 20%;
     --muted-foreground: 222 13% 71%;
@@ -109,7 +108,7 @@
   .fencer-mascot { --fencer-height: 172px; position: absolute; right: 0; bottom: 0; width: 44%; height: var(--fencer-height); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
   .fencer-frame { width: min(100%, calc(var(--fencer-height) * 112 / 128)); aspect-ratio: 112 / 128; }
   .fencer-study { display: block; width: 100%; height: auto; }
-  .performance-panel { border-top: 3px solid hsl(var(--accent)); }
+  .performance-panel { border-top: 3px solid hsl(var(--primary)); }
   .recovery-section { padding: 0; border: 0; background: transparent; }
   .recovery-section > .dashboard-section-heading { min-height: 44px; margin-bottom: 8px; }
   .recovery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--border)); }
@@ -128,7 +127,7 @@
 
   .weekly-summary { background: hsl(var(--card)); color: hsl(var(--foreground)); border-radius: 8px; }
   .weekly-summary .text-2xl { font-size: 36px; font-weight: 400; letter-spacing: -.02em; }
-  .nutrition-intake { overflow: hidden; border-top: 3px solid hsl(var(--accent)); }
+  .nutrition-intake { overflow: hidden; border-top: 3px solid hsl(var(--primary)); }
   .nutrition-rings { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); align-items: center; gap: 32px; padding-block: 8px 24px; }
   .macro-ring-visual { position: relative; width: 100%; max-width: 280px; margin-inline: auto; }
   .macro-ring-visual > svg { display: block; width: 100%; height: auto; }
