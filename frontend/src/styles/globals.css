@@ -35,7 +35,7 @@
     --dock-space: calc(4.75rem + env(safe-area-inset-bottom));
   }
   .dark {
-    --background: 225 18% 10%;
+    --background: 225 12% 5%;
     --foreground: 36 18% 93%;
     --card: 224 16% 14%;
     --accent: 0 100% 75%;
@@ -81,7 +81,17 @@
   .eyebrow { @apply text-xs font-semibold; }
   .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
   .page-heading .eyebrow { color: hsl(var(--accent)); margin-bottom: 6px; }
-  .page-title { min-width: 0; font-size: clamp(30px, 3vw, 46px); font-weight: 800; font-style: oblique 8deg; letter-spacing: -.045em; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; }
+  .page-title {
+    min-width: 0;
+    font-size: clamp(2.75rem, 1.5rem + 4vw, 5rem);
+    font-weight: 800;
+    font-style: oblique 12deg;
+    letter-spacing: -.055em;
+    line-height: 1.04;
+    text-shadow: .035em .045em 0 hsl(var(--primary) / .55);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
   .workspace-nav .lucide { stroke-width: 2; }
   .workspace-mark { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border: 2px solid currentColor; border-radius: 8px; color: hsl(var(--accent)); box-shadow: 2px 2px 0 currentColor; transform: rotate(-6deg); }
   .workspace-mark .lucide { stroke-width: 2; }
